@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Lumityöt</title>
-<meta name="claude:search" content="Lumenauraus-peli lapsille: piha ylhäältä päin, lapsi auraa lunta lapiolla tai kolalla, vie lunta kasaan talon ja autokatoksen väliin tai heittää nurmelle. Liukurilla lasketaan mäkeä lumikasasta, ja mitä isompi kasa, sitä pidemmälle pääsee. Naapurin auto jää välillä jumiin tielle ja sitä työnnetään. Lumisade-nappi tuo uuden kerroksen lunta.">
+<meta name="claude:search" content="Lumenauraus-peli lapsille: piha ylhäältä päin, lapsi auraa lunta lapiolla tai kolalla, vie lunta kasaan talon ja autokatoksen väliin tai heittää nurmelle. Liukurilla lasketaan mäkeä lumikasasta, ja mitä isompi kasa, sitä pidemmälle pääsee. Puhtaalla asfaltilla liukuri jarruttaa, lumella liukuu paremmin. Naapurin auto jää välillä jumiin tielle ja sitä työnnetään. Kun lumikasa on täynnä, naapuri Teemu hakee lumet vihreällä pienkuormaajalla. Lumisade-nappi tuo uuden kerroksen lunta.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&display=swap" rel="stylesheet">
 <style>
@@ -23,6 +23,11 @@ h1{margin:0;font-size:clamp(28px,5vmin,46px);line-height:1;font-weight:800}
 #sada:active{transform:translateY(3px);box-shadow:0 2px 0 #7fa8d0}
 #sada:disabled{opacity:.55}
 #sada:focus-visible{outline:4px solid var(--box)}
+#teemu{position:absolute;left:3%;top:26%;z-index:1;font:800 clamp(17px,2.8vmin,24px)/1 "Baloo 2",system-ui,sans-serif;border:0;border-radius:999px;padding:8px 18px;background:#3c9a2f;color:#fff;box-shadow:0 5px 0 #24661b;cursor:pointer;animation:hyppy 1s ease-in-out infinite}
+#teemu:active{transform:translateY(3px);box-shadow:0 2px 0 #24661b}
+#teemu[hidden]{display:none}
+#teemu:focus-visible{outline:4px solid #ffcf3f}
+@keyframes hyppy{50%{transform:translateY(-4px)}}
 .peli{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:20px}
 .kuori{position:relative;width:var(--k);aspect-ratio:4/3;background:var(--box);border-radius:24px;padding:10px;box-shadow:0 8px 0 #1d5a9a}
 canvas{touch-action:none;display:block;width:100%;height:100%;border-radius:14px;outline:none}
@@ -55,7 +60,7 @@ canvas:focus-visible{outline:4px solid #fff}
   <div class="tiedot" aria-live="polite">
     <span class="pilleri" title="Työkalu ja kuorma"><span id="tyokalu">–</span><span class="mittari" id="mittari"><i></i></span></span>
     <span class="pilleri" title="Aurattu lumi">❄ <span id="aurattu">0</span></span>
-    <span class="pilleri" title="Lumikasan koko">⛰ <span id="kasa">0</span></span>
+    <span class="pilleri" title="Lumikasan koko">⛰ <span id="kasa">0</span>/<span id="kasamax">40</span></span>
     <span class="pilleri" title="Pisin mäenlasku">🛷 <span id="lasku">0</span> m</span>
     <span class="pilleri" title="Autettu naapuria">🚗 <span id="autettu">0</span></span>
   </div>
@@ -64,6 +69,7 @@ canvas:focus-visible{outline:4px solid #fff}
 <div class="peli">
 <div class="kuori">
   <canvas id="lauta" width="960" height="720" tabindex="0" aria-label="Piha ylhäältä katsottuna. Liiku nuolinäppäimillä, heitä lunta välilyönnillä. Tabletilla paina sormella kohtaa, jonne haluat kävellä."></canvas>
+  <button id="teemu" hidden>📞 Soita Teemulle</button>
   <div id="valinta">
     <h2>Valitse työkalu</h2>
     <div class="napit">
@@ -85,8 +91,11 @@ canvas:focus-visible{outline:4px solid #fff}
 {
 // ---------- Säädöt ----------
 const URL_P = new URLSearchParams(location.search);
-const NAAPURI_VALI = +URL_P.get('naapuri') || 300;          // sekuntia autojen välillä (5 min)
-const NAAPURI_EKA = +URL_P.get('naapuri') || 120;           // ensimmäinen auto tulee aiemmin
+const NAAPURI_VALI = +URL_P.get('naapuri') || 120;          // sekuntia autojen välillä (2 min)
+const NAAPURI_EKA = +URL_P.get('naapuri') || 60;            // ensimmäinen auto tulee minuutin kohdalla
+const KASA_MAX = 40;                                         // näin paljon lunta mahtuu kasaan
+const KAUHA = 10;                                            // Teemun avant vie kerralla
+const KITKA_LUMI = 2.5, KITKA_ASFALTTI = 3.5;                // liukurin jarrutus (lumella liukuu paremmin)
 const TYONNOT = 5;                                           // montako työnnöä autoon tarvitaan
 const MAX_LUMI = 6;                                          // lumikerroksia ruudussa enintään
 const TYOKALUT = {
@@ -120,7 +129,7 @@ const kaatopaikka = z => z === 'nurmi' || z === 'katu' || z === 'kasa';
 const PAIKAT = {lapio: {x: 1, y: 9}, kola: {x: 1, y: 10}, liukuri: {x: 1, y: 11}};
 
 // ---------- Tila ----------
-let lumi, kasa, p, tilasto, auto, naapuriAjastin, lumisade, puhdasIlmoitettu, taynnaVinkki;
+let lumi, kasa, p, tilasto, auto, naapuriAjastin, lumisade, puhdasIlmoitettu, taynnaVinkki, teemu;
 const hiutaleet = [], hiukkaset = [], heitot = [];
 let viesti = null, lasku = null, aika = 0, pelissa = false;
 
@@ -130,6 +139,7 @@ function uusiPeli(){
   p = {x: 5, y: 10, px: 5, py: 10, suunta: {x: 1, y: 0}, tyokalu: null, kuorma: 0, liike: null, odota: 0, kavely: 0};
   tilasto = {aurattu: 0, lasku: 0, autettu: 0};
   auto = null;
+  teemu = null;
   naapuriAjastin = NAAPURI_EKA;
   lumisade = null;
   puhdasIlmoitettu = false;
@@ -176,6 +186,7 @@ function paivitaTiedot(){
   }
   el('aurattu').textContent = tilasto.aurattu;
   el('kasa').textContent = kasa;
+  el('teemu').hidden = !(pelissa && kasa >= KASA_MAX && !teemu);
   el('lasku').textContent = tilasto.lasku;
   el('autettu').textContent = tilasto.autettu;
 }
@@ -187,11 +198,22 @@ function autoPeittaa(x, y){
 }
 
 // ---------- Lumen kaato ----------
+// Voiko kasaan juuri nyt kaataa? Jos ei, kerrotaan miksi.
+function kasaanMahtuu(){
+  if (teemu){ ilmoita('Odota hetki, Teemu hakee lunta!', 2); return false; }
+  if (kasa >= KASA_MAX){ ilmoita('Lumikasa on täynnä! Soita Teemulle 📞', 3); return false; }
+  return true;
+}
+
 function kaada(x, y, maara){
   const z = alue(x, y);
   if (kaatopaikka(z)){
     tilasto.aurattu += maara;
-    if (z === 'kasa') kasa += maara;
+    if (z === 'kasa'){
+      const oli = kasa;
+      kasa += maara;
+      if (oli < KASA_MAX && kasa >= KASA_MAX){ ilmoita('Lumikasa on täynnä! Soita Teemulle 📞', 3.5); sävel(880, .15, 'triangle'); }
+    }
     kohina(.25, .25, 700);
   } else {
     lumi[y][x] = Math.min(lumi[y][x] + maara, MAX_LUMI + 3);
@@ -209,7 +231,10 @@ function heita(){
   let kx = p.x, ky = p.y;
   for (let i = 1; i <= tk.heitto; i++){
     const nx = p.x + p.suunta.x * i, ny = p.y + p.suunta.y * i, z = alue(nx, ny);
-    if (kaatopaikka(z)){ kx = nx; ky = ny; break; }
+    if (kaatopaikka(z)){
+      if (z === 'kasa' && !kasaanMahtuu()) return;
+      kx = nx; ky = ny; break;
+    }
     if (!kaveltava(z) || autoPeittaa(nx, ny)) break;
     kx = nx; ky = ny;
   }
@@ -243,7 +268,7 @@ function yritaAskel(d){
   }
   if (z === 'kasa' && p.tyokalu === 'liukuri'){ aloitaLasku(); return; }
   if (kaatopaikka(z)){
-    if (p.kuorma > 0){
+    if (p.kuorma > 0 && (z !== 'kasa' || kasaanMahtuu())){
       const maara = p.kuorma; p.kuorma = 0;
       kaada(nx, ny, maara);
     }
@@ -305,17 +330,33 @@ function aloitaLasku(){
     ilmoita('Kasa on liian pieni. Auraa lisää lunta kasaan!', 3);
     p.odota = .4; return;
   }
+  if (teemu){ ilmoita('Odota hetki, Teemu hakee lunta!', 2); p.odota = .4; return; }
   const rivi = (p.y === 6 || p.y === 7) ? p.y : 7;
-  const matka = Math.min(1.5 + kasa * .3, 16);
-  lasku = {rivi, alku: 2.5, loppu: 2.5 + matka, t: 0, kesto: .8 + matka * .14, matka};
+  // Lähtövauhti tulee kasan koosta. Matkalla lumi liukuu hyvin, puhdas asfaltti jarruttaa.
+  const polku = [];
+  let x = 2.5, v = Math.sqrt(2 * KITKA_LUMI * (1.5 + kasa * .3));
+  const dt = 1 / 60;
+  while (v > 0 && x < 19.3){
+    polku.push(x);
+    const ruutu = Math.floor(x), z = alue(ruutu, rivi);
+    const kitka = (z === 'piha' || z === 'tie') && lumi[rivi][ruutu] === 0 ? KITKA_ASFALTTI : KITKA_LUMI;
+    v -= kitka * dt;
+    x += Math.max(v, 0) * dt;
+  }
+  polku.push(x);
+  lasku = {rivi, polku, alku: 2.5, loppu: x, t: 0, kesto: polku.length * dt, matka: x - 2.5};
   kohina(lasku.kesto, .12, 1200);
+}
+
+function laskuX(){
+  return lasku.polku[Math.min(lasku.polku.length - 1, Math.floor(lasku.t * 60))];
 }
 
 function lopetaLasku(){
   const metrit = Math.round(lasku.matka * 2);
   const ennatys = metrit > tilasto.lasku;
   if (ennatys) tilasto.lasku = metrit;
-  if (lasku.loppu > 13.5) ilmoita(`Huippulasku! ${metrit} m – metsään asti! 🌲`, 3);
+  if (lasku.loppu > 14) ilmoita(`Huippulasku! ${metrit} m – metsään asti! 🌲`, 3);
   else ilmoita(`Lasku: ${metrit} m${ennatys ? ' – uusi ennätys!' : ''}`, 3);
   const nx = Math.min(Math.round(lasku.loppu - .5), 13);
   p.x = Math.max(nx, 6); p.y = lasku.rivi; p.px = lasku.loppu - .5; p.py = lasku.rivi;
@@ -334,6 +375,51 @@ function aloitaLumisade(){
   lumisade = {ruudut, t: 0, kesto: 4, annettu: 0};
   el('sada').disabled = true;
   puhdasIlmoitettu = false;
+}
+
+// ---------- Teemu hakee lumet avantilla (länsipuolen naapuri) ----------
+const TEEMU_PAIKKA = 2.7;          // kauhan kärki kasan keskellä
+function soitaTeemulle(){
+  if (teemu || kasa <= 0) return;
+  teemu = {x: -3.5, kaynti: 0, kerrat: -1, vaihe: 'tulee', t: 0, kauhassa: 0, puhe: 'Moi! Teemu täällä. Haen lumet pois!', puheLoppuu: aika + 3.5, piippaus: 0};
+  sävel(523, .12, 'square', .06); sävel(659, .12, 'square', .06, .15);
+  paivitaTiedot();
+}
+function paivitaTeemu(dt){
+  if (!teemu) return;
+  const tm = teemu;
+  tm.t += dt;
+  if (tm.vaihe === 'tulee'){
+    tm.x += 5 * dt;
+    if (tm.x >= TEEMU_PAIKKA){ tm.x = TEEMU_PAIKKA; tm.vaihe = 'kauhoo'; tm.t = 0; }
+  } else if (tm.vaihe === 'kauhoo'){
+    tm.x = TEEMU_PAIKKA + Math.sin(Math.min(1, tm.t / .8) * Math.PI) * .5;
+    if (tm.t >= .4 && !tm.kauhassa && tm.kerrat !== tm.kaynti){
+      tm.kerrat = tm.kaynti;
+      tm.kauhassa = Math.min(KAUHA, kasa);
+      kasa -= tm.kauhassa;
+      kohina(.4, .3, 500);
+      poksahdus((tm.x + .3) * T, 7 * T, 14);
+      paivitaTiedot();
+    }
+    if (tm.t >= .8){ tm.vaihe = 'peruuttaa'; tm.t = 0; }
+  } else if (tm.vaihe === 'peruuttaa'){
+    tm.x -= 5 * dt;
+    tm.piippaus -= dt;
+    if (tm.piippaus <= 0){ sävel(1000, .12, 'square', .04); tm.piippaus = .45; }
+    if (tm.x <= -3.5){
+      tm.kauhassa = 0;
+      if (kasa > 0){ tm.vaihe = 'tulee'; tm.kaynti++; }
+      else {
+        teemu = null;
+        ilmoita('Teemu vei lumet. Kasaan mahtuu taas! 👍', 3);
+        paivitaTiedot();
+      }
+    }
+  }
+  if (teemu && tm.vaihe === 'peruuttaa' && kasa <= 0 && !tm.kiitos){
+    tm.kiitos = true; tm.puhe = 'Valmista tuli! Hei hei! 👋'; tm.puheLoppuu = aika + 2.5;
+  }
 }
 
 // ---------- Naapurin auto ----------
@@ -394,6 +480,7 @@ for (const b of document.querySelectorAll('#ohjain [data-k]')){
   for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(t, () => { irrota(b.dataset.k); b.classList.remove('pohjassa'); });
 }
 el('heita').addEventListener('pointerdown', e => { e.preventDefault(); heita(); });
+el('teemu').addEventListener('click', () => { aani(); soitaTeemulle(); lauta.focus(); });
 el('sada').addEventListener('click', () => { aani(); aloitaLumisade(); lauta.focus(); });
 
 function laudalle(e){
@@ -462,12 +549,13 @@ function paivita(dt){
   if (lasku){
     lasku.t += dt;
     if (Math.random() < dt * 40){
-      const s = Math.min(1, lasku.t / lasku.kesto), x = lasku.alku + (lasku.loppu - lasku.alku) * (1 - (1 - s) ** 2);
-      hiukkaset.push({x: x * T, y: (lasku.rivi + .8) * T, vx: -2 - Math.random() * 2, vy: -Math.random() * 2, elama: .4, r: 2 + Math.random() * 3, vari: '#fff'});
+      const x = laskuX(), ruutu = Math.floor(x), asfaltti = (alue(ruutu, lasku.rivi) === 'piha') && lumi[lasku.rivi][ruutu] === 0;
+      if (!asfaltti) hiukkaset.push({x: x * T, y: (lasku.rivi + .8) * T, vx: -2 - Math.random() * 2, vy: -Math.random() * 2, elama: .4, r: 2 + Math.random() * 3, vari: '#fff'});
     }
     if (lasku.t >= lasku.kesto) lopetaLasku();
   }
   if (pelissa) paivitaAuto(dt);
+  paivitaTeemu(dt);
 
   for (let i = heitot.length - 1; i >= 0; i--){
     const h = heitot[i];
@@ -721,6 +809,37 @@ function piirraAuto(){
   if (auto.puhe && auto.puheLoppuu > aika) puhekupla(cx + w / 2 + 10, Math.max(6, top + 10), auto.puhe);
 }
 
+function piirraTeemu(){
+  if (!teemu) return;
+  const tm = teemu, X = tm.x * T, Y = 7 * T;
+  const tarina = tm.vaihe === 'kauhoo' ? Math.sin(aika * 50) : 0;
+  g.save(); g.translate(X, Y + tarina);
+  g.fillStyle = 'rgba(0,0,0,.25)'; pyorea(-2.5 * T + 6, -.55 * T + 8, 2.6 * T, 1.1 * T, 14); g.fill();
+  // Renkaat
+  g.fillStyle = '#222';
+  for (const x of [-1.05, -2.25]) for (const y of [-.62, .38]) pyorea(x * T, y * T, .5 * T, .24 * T, 5), g.fill();
+  // Puomit ja kauha
+  g.fillStyle = '#2d7a22';
+  g.fillRect(-.8 * T, -.42 * T, .55 * T, .12 * T); g.fillRect(-.8 * T, .3 * T, .55 * T, .12 * T);
+  g.fillStyle = '#4a4f55'; pyorea(-.32 * T, -.68 * T, .34 * T, 1.36 * T, 5); g.fill();
+  g.fillStyle = '#6a7078'; g.fillRect(-.05 * T, -.68 * T, .06 * T, 1.36 * T);
+  if (tm.kauhassa){
+    g.fillStyle = '#fff';
+    g.beginPath(); g.ellipse(-.15 * T, 0, .22 * T, .6 * T, 0, 0, Math.PI * 2); g.fill();
+  }
+  // Etu- ja takarunko (vihreä)
+  g.fillStyle = '#3c9a2f'; pyorea(-1.25 * T, -.42 * T, .55 * T, .84 * T, 8); g.fill();
+  g.fillStyle = '#2d7a22'; g.fillRect(-1.38 * T, -.12 * T, .2 * T, .24 * T);
+  g.fillStyle = '#3c9a2f'; pyorea(-2.45 * T, -.5 * T, 1.1 * T, T, 10); g.fill();
+  // Ohjaamo: katto ja Teemu ikkunasta
+  g.fillStyle = '#9fd0f0'; pyorea(-2.05 * T, -.38 * T, .66 * T, .76 * T, 6); g.fill();
+  g.fillStyle = '#f0c8a0'; g.beginPath(); g.arc(-1.75 * T, 0, .17 * T, 0, Math.PI * 2); g.fill();
+  g.fillStyle = '#ff8a1e'; g.beginPath(); g.arc(-1.8 * T, 0, .17 * T, Math.PI * .5, Math.PI * 1.5); g.fill();
+  g.fillStyle = '#ffcf3f'; g.beginPath(); g.arc(-2.3 * T, -.3 * T, 5, 0, Math.PI * 2); g.fill();
+  g.restore();
+  if (tm.puhe && tm.puheLoppuu > aika) puhekupla(Math.max(8, X + 10), Y - 1.6 * T, tm.puhe);
+}
+
 function puhekupla(x, y, teksti){
   g.font = '800 20px "Baloo 2",system-ui'; g.textAlign = 'left'; g.textBaseline = 'middle';
   const w = g.measureText(teksti).width + 24, h = 36;
@@ -766,9 +885,10 @@ function piirraKuva(){
   piirraKatos();
   piirraKasvit();
   piirraAuto();
+  piirraTeemu();
 
   if (lasku){
-    const s = Math.min(1, lasku.t / lasku.kesto), x = lasku.alku + (lasku.loppu - lasku.alku) * (1 - (1 - s) ** 2);
+    const x = laskuX();
     piirraLapsi(x - .5, lasku.rivi, {x: 1, y: 0}, null, 0, true);
   } else {
     piirraLapsi(p.px, p.py, p.suunta, p.tyokalu, p.kuorma, false);
@@ -808,6 +928,7 @@ function aloita(talletettu){
     Object.assign(p, talletettu.p, {liike: null, odota: 0});
     if (p.tyokalu){ pelissa = true; el('valinta').hidden = true; }
   }
+  el('kasamax').textContent = KASA_MAX;
   window.claude?.hot?.snapshot?.(() => ({lumi, kasa, tilasto, p: {x: p.x, y: p.y, px: p.x, py: p.y, suunta: p.suunta, tyokalu: p.tyokalu, kuorma: p.kuorma}}));
   paivitaTiedot();
   let edellinen = performance.now();
