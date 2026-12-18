@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="fi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Matopeli</title>
+<meta name="claude:search" content="Yksinkertainen matopeli lapsille: sinistä matoa ohjataan nuolinäppäimillä, kosketusnapeilla tai pyyhkäisemällä ja se syö popcornia ja kasvaa. Reunan yli mennessä mato tulee vastakkaisesta seinästä. Iso, värikäs pelilauta nurmikolla. Snake-tyyppinen selainpeli.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&display=swap" rel="stylesheet">
+<style>
+:root{--k:min(92vmin,760px);color-scheme:light dark;--bg:light-dark(#ffcf3f,#2a1d5c);--ink:light-dark(#3a2400,#fff6d8);--box:light-dark(#e2452f,#e2452f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.4 "Baloo 2",system-ui,sans-serif;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:12px}
+header{display:flex;align-items:center;justify-content:space-between;gap:16px;width:var(--k)}
+body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.peli{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:24px}
+h1{margin:0;font-size:clamp(32px,6vmin,52px);line-height:1.05;font-weight:800}
+#pisteet{font-size:clamp(22px,4.5vmin,36px);font-weight:800;background:#fff;color:#3a2400;border-radius:999px;padding:2px 20px;display:flex;align-items:center;gap:8px}
+#pisteet svg{width:1.1em;height:1.1em}
+.kuori{position:relative;width:var(--k);aspect-ratio:1;background:var(--box);border-radius:28px;padding:14px;box-shadow:0 10px 0 #a52a17}
+canvas{touch-action:none;display:block;width:100%;height:100%;border-radius:16px;outline:none}
+canvas:focus-visible{outline:4px solid #fff}
+#ohje{position:absolute;inset:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;color:#fff;font-size:clamp(24px,5vmin,40px);font-weight:800;text-shadow:0 3px 0 #1d5e1d;pointer-events:none;border-radius:16px;background:rgba(20,80,20,.35)}
+#ohje[hidden]{display:none}
+.nuolet{display:grid;grid-template-columns:repeat(3,1.6em);gap:6px}
+.nuolet span{display:grid;place-items:center;height:1.6em;background:#fff;color:#2f7d2f;border-radius:10px;text-shadow:none;box-shadow:0 4px 0 #9bc79b}
+.nuolet span:first-child{grid-column:2}
+#ohjain{display:none;grid-template-columns:repeat(3,84px);grid-template-rows:repeat(3,84px);gap:8px}
+#ohjain button{font:800 40px/1 "Baloo 2",system-ui,sans-serif;border:0;border-radius:20px;background:#fff;color:#2f7d2f;box-shadow:0 6px 0 #c98d00;touch-action:none;cursor:pointer}
+#ohjain button:active{transform:translateY(4px);box-shadow:0 2px 0 #c98d00}
+#ohjain button:focus-visible{outline:4px solid var(--box)}
+#ohjain [data-k=ArrowUp]{grid-area:1/2}#ohjain [data-k=ArrowLeft]{grid-area:2/1}#ohjain [data-k=ArrowRight]{grid-area:2/3}#ohjain [data-k=ArrowDown]{grid-area:3/2}
+@media (pointer:coarse){
+  #ohjain{display:grid}
+  @media (orientation:portrait){:root{--k:min(94vw,calc(100dvh - 380px),760px)}}
+  @media (orientation:landscape){:root{--k:min(calc(100dvh - 110px),calc(100vw - 340px),760px)}}
+}
+</style>
+</head>
+<body>
+<header>
+  <h1>Matopeli</h1>
+  <div id="pisteet" aria-live="polite"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="7" cy="8" r="5" fill="#fff4cc" stroke="#e0b44a"/><circle cx="13" cy="7" r="5" fill="#fff4cc" stroke="#e0b44a"/><circle cx="10" cy="12" r="5" fill="#fffaf0" stroke="#e0b44a"/></svg><span id="maara">0</span></div>
+</header>
+<div class="peli">
+<div class="kuori">
+  <canvas id="lauta" width="600" height="600" tabindex="0" aria-label="Pelilauta. Ohjaa matoa nuolinäppäimillä, nuolinapeilla tai pyyhkäisemällä."></canvas>
+  <div id="ohje">
+    <div>Paina nuolta tai pyyhkäise!</div>
+    <div class="nuolet" aria-hidden="true"><span>↑</span><span>←</span><span>↓</span><span>→</span></div>
+  </div>
+</div>
+<div id="ohjain" aria-label="Ohjausnapit">
+  <button data-k="ArrowUp" aria-label="Ylös">↑</button>
+  <button data-k="ArrowLeft" aria-label="Vasemmalle">←</button>
+  <button data-k="ArrowRight" aria-label="Oikealle">→</button>
+  <button data-k="ArrowDown" aria-label="Alas">↓</button>
+</div>
+</div>
+<script>
+{
+const N = 15;                 // ruutuja per sivu
+const NOPEUS = 170;           // millisekuntia per askel (isompi = hitaampi)
+const lauta = document.getElementById('lauta');
+const g = lauta.getContext('2d');
+const ohje = document.getElementById('ohje');
+const maara = document.getElementById('maara');
+const S = lauta.width / N;
+
+const suunnat = {
+  ArrowUp: {x: 0, y: -1}, ArrowDown: {x: 0, y: 1},
+  ArrowLeft: {x: -1, y: 0}, ArrowRight: {x: 1, y: 0}
+};
+
+let tila;
+
+function uusiPeli(){
+  const k = Math.floor(N / 2);
+  tila = {
+    mato: [{x: k, y: k}, {x: k - 1, y: k}, {x: k - 2, y: k}],
+    suunta: {x: 1, y: 0},
+    jono: [],
+    popcorn: null,
+    syoty: 0,
+    kaynnissa: false
+  };
+  tila.popcorn = uusiPopcorn();
+}
+
+function uusiPopcorn(){
+  const vapaat = [];
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++)
+    if (!tila.mato.some(p => p.x === x && p.y === y)) vapaat.push({x, y});
+  return vapaat[Math.floor(Math.random() * vapaat.length)];
+}
+
+function askel(){
+  if (!tila.kaynnissa) return;
+  const seur = tila.jono.shift();
+  if (seur) tila.suunta = seur;
+  const pää = tila.mato[0];
+  // Reunan yli -> tulee vastakkaisesta seinästä
+  const uusi = {
+    x: (pää.x + tila.suunta.x + N) % N,
+    y: (pää.y + tila.suunta.y + N) % N
+  };
+  tila.mato.unshift(uusi);
+  if (uusi.x === tila.popcorn.x && uusi.y === tila.popcorn.y){
+    tila.syoty++;
+    maara.textContent = tila.syoty;
+    tila.popcorn = uusiPopcorn();
+  } else {
+    tila.mato.pop();
+  }
+}
+
+function kaanny(s){
+  const viim = tila.jono.at(-1) || tila.suunta;
+  // Ei voi kääntyä suoraan taaksepäin
+  if (s.x === -viim.x && s.y === -viim.y) return;
+  if (s.x === viim.x && s.y === viim.y && tila.kaynnissa) return;
+  if (tila.jono.length < 3) tila.jono.push(s);
+  if (!tila.kaynnissa){ tila.kaynnissa = true; ohje.hidden = true; }
+}
+
+// Näppäimistö
+addEventListener('keydown', e => {
+  const s = suunnat[e.key];
+  if (!s) return;
+  e.preventDefault();
+  kaanny(s);
+});
+
+// Kosketusnapit (tabletti)
+for (const b of document.querySelectorAll('#ohjain button')){
+  b.addEventListener('pointerdown', e => { e.preventDefault(); kaanny(suunnat[b.dataset.k]); });
+}
+
+// Pyyhkäisy pelilaudalla
+let alku = null;
+lauta.addEventListener('pointerdown', e => { alku = {x: e.clientX, y: e.clientY}; });
+lauta.addEventListener('pointermove', e => {
+  if (!alku) return;
+  const dx = e.clientX - alku.x, dy = e.clientY - alku.y;
+  if (Math.max(Math.abs(dx), Math.abs(dy)) < 30) return;
+  kaanny(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? suunnat.ArrowRight : suunnat.ArrowLeft)
+                                     : (dy > 0 ? suunnat.ArrowDown : suunnat.ArrowUp));
+  alku = {x: e.clientX, y: e.clientY};
+});
+for (const t of ['pointerup', 'pointercancel', 'pointerleave']) lauta.addEventListener(t, () => { alku = null; });
+
+// ---------- Piirtäminen ----------
+function nurmi(){
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++){
+    g.fillStyle = (x + y) % 2 ? '#7cc95a' : '#8bd468';
+    g.fillRect(x * S, y * S, S, S);
+  }
+}
+
+function popcorn(p){
+  const cx = p.x * S + S / 2, cy = p.y * S + S / 2, r = S * 0.25;
+  const pallot = [[-.9,.2],[.9,.2],[0,-.7],[-.5,-.4],[.5,-.4],[0,.35]];
+  g.strokeStyle = '#d9a43a'; g.lineWidth = 2;
+  for (const [dx, dy] of pallot){
+    g.beginPath(); g.arc(cx + dx * r, cy + dy * r, r, 0, Math.PI * 2);
+    g.fillStyle = '#fff8dc'; g.fill(); g.stroke();
+  }
+  g.fillStyle = '#ffd24a';
+  g.beginPath(); g.arc(cx - r * .3, cy - r * .2, r * .35, 0, Math.PI * 2); g.fill();
+}
+
+function mato(){
+  const m = tila.mato;
+  for (let i = m.length - 1; i >= 0; i--){
+    const p = m[i];
+    const cx = p.x * S + S / 2, cy = p.y * S + S / 2;
+    g.fillStyle = i % 2 ? '#2f8fd8' : '#3fa9f5';
+    g.beginPath(); g.arc(cx, cy, S * (i === 0 ? .5 : .44), 0, Math.PI * 2); g.fill();
+  }
+  // Pää ja silmät
+  const h = m[0], d = tila.suunta;
+  const cx = h.x * S + S / 2, cy = h.y * S + S / 2;
+  const px = -d.y, py = d.x;
+  for (const sivu of [-1, 1]){
+    const ex = cx + d.x * S * .15 + px * sivu * S * .2;
+    const ey = cy + d.y * S * .15 + py * sivu * S * .2;
+    g.fillStyle = '#fff'; g.beginPath(); g.arc(ex, ey, S * .15, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#1b1b1b'; g.beginPath(); g.arc(ex + d.x * S * .05, ey + d.y * S * .05, S * .07, 0, Math.PI * 2); g.fill();
+  }
+  // Hymy
+  g.strokeStyle = '#173f6b'; g.lineWidth = 3;
+  g.beginPath();
+  g.arc(cx + d.x * S * .12, cy + d.y * S * .12, S * .18, Math.atan2(d.y, d.x) - .9, Math.atan2(d.y, d.x) + .9);
+  g.stroke();
+}
+
+function piirrä(){
+  nurmi();
+  popcorn(tila.popcorn);
+  mato();
+}
+
+function aloita(talletettu){
+  uusiPeli();
+  if (talletettu && talletettu.mato){ Object.assign(tila, talletettu, {kaynnissa: false, jono: []}); maara.textContent = tila.syoty; }
+  window.claude?.hot?.snapshot?.(() => ({mato: tila.mato, suunta: tila.suunta, popcorn: tila.popcorn, syoty: tila.syoty}));
+  setInterval(() => { askel(); piirrä(); }, NOPEUS);
+  piirrä();
+  lauta.focus();
+}
+
+window.claude?.hot?.ready ? window.claude.hot.ready(aloita) : aloita(window.claude?.hot?.data ?? {});
+}
+</script>
+</body>
+</html>
