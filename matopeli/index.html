@@ -8,10 +8,10 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&display=swap" rel="stylesheet">
 <style>
-:root{--k:min(92vmin,760px);color-scheme:light dark;--bg:light-dark(#ffcf3f,#2a1d5c);--ink:light-dark(#3a2400,#fff6d8);--box:light-dark(#e2452f,#e2452f)}
+:root{--k:min(92vw,calc(100svh - 130px),760px);color-scheme:light dark;--bg:light-dark(#ffcf3f,#2a1d5c);--ink:light-dark(#3a2400,#fff6d8);--box:light-dark(#e2452f,#e2452f)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-html,body{height:100%}
+html,body{position:fixed;inset:0;height:100%;overflow:hidden;overscroll-behavior:none}
 body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.4 "Baloo 2",system-ui,sans-serif;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:12px}
 header{display:flex;align-items:center;justify-content:space-between;gap:16px;width:var(--k)}
 body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
@@ -34,8 +34,8 @@ canvas:focus-visible{outline:4px solid #fff}
 #ohjain [data-k=ArrowUp]{grid-area:1/2}#ohjain [data-k=ArrowLeft]{grid-area:2/1}#ohjain [data-k=ArrowRight]{grid-area:2/3}#ohjain [data-k=ArrowDown]{grid-area:3/2}
 @media (pointer:coarse){
   #ohjain{display:grid}
-  @media (orientation:portrait){:root{--k:min(94vw,calc(100dvh - 380px),760px)}}
-  @media (orientation:landscape){:root{--k:min(calc(100dvh - 110px),calc(100vw - 340px),760px)}}
+  @media (orientation:portrait){:root{--k:min(94vw,calc(100svh - 420px),760px)}}
+  @media (orientation:landscape){:root{--k:min(calc(100svh - 130px),calc(100vw - 340px),760px)}}
 }
 </style>
 </head>
@@ -137,6 +137,12 @@ addEventListener('keydown', e => {
 for (const b of document.querySelectorAll('#ohjain button')){
   b.addEventListener('pointerdown', e => { e.preventDefault(); kaanny(suunnat[b.dataset.k]); });
 }
+
+// iPad: estä sivun vieritys ja zoomaus kosketuksella
+for (const t of ['touchstart', 'touchmove']){
+  document.addEventListener(t, e => { if (t === 'touchmove' || e.touches.length > 1) e.preventDefault(); }, {passive: false});
+}
+document.addEventListener('gesturestart', e => e.preventDefault());
 
 // Pyyhkäisy pelilaudalla
 let alku = null;
