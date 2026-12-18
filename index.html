@@ -26,7 +26,9 @@ a svg{width:140px;height:140px}
 // Uusi peli: lisää rivi tähän ja tee samanniminen kansio.
 const pelit = [
   {kansio: 'matopeli', nimi: 'Matopeli', vari: '#2f9a3a',
-   kuva: '<svg viewBox="0 0 100 100"><circle cx="30" cy="60" r="14" fill="#3fa9f5"/><circle cx="50" cy="60" r="14" fill="#2f8fd8"/><circle cx="70" cy="58" r="17" fill="#3fa9f5"/><circle cx="74" cy="52" r="5" fill="#fff"/><circle cx="76" cy="52" r="2.5" fill="#111"/><circle cx="74" cy="66" r="5" fill="#fff"/><circle cx="76" cy="66" r="2.5" fill="#111"/><g fill="#fff8dc" stroke="#d9a43a" stroke-width="2"><circle cx="20" cy="25" r="7"/><circle cx="30" cy="25" r="7"/><circle cx="25" cy="18" r="7"/></g></svg>'}
+   kuva: '<svg viewBox="0 0 100 100"><circle cx="30" cy="60" r="14" fill="#3fa9f5"/><circle cx="50" cy="60" r="14" fill="#2f8fd8"/><circle cx="70" cy="58" r="17" fill="#3fa9f5"/><circle cx="74" cy="52" r="5" fill="#fff"/><circle cx="76" cy="52" r="2.5" fill="#111"/><circle cx="74" cy="66" r="5" fill="#fff"/><circle cx="76" cy="66" r="2.5" fill="#111"/><g fill="#fff8dc" stroke="#d9a43a" stroke-width="2"><circle cx="20" cy="25" r="7"/><circle cx="30" cy="25" r="7"/><circle cx="25" cy="18" r="7"/></g></svg>'},
+  {kansio: 'lumityot', nimi: 'Lumityöt', vari: '#2f7fd0',
+   kuva: '<svg viewBox="0 0 100 100"><ellipse cx="34" cy="74" rx="30" ry="16" fill="#fff"/><ellipse cx="28" cy="70" rx="14" ry="7" fill="#e6f0ff"/><path d="M62 18l14 44" stroke="#8a5a2b" stroke-width="6" stroke-linecap="round"/><rect x="54" y="12" width="16" height="7" rx="3" fill="#333" transform="rotate(-17 62 15)"/><path d="M64 60h26l-4 26H68z" fill="#e2452f"/><g fill="#fff"><circle cx="18" cy="20" r="3"/><circle cx="40" cy="12" r="2.5"/><circle cx="88" cy="30" r="3"/><circle cx="12" cy="44" r="2"/></g></svg>'}
 ];
 document.getElementById('pelit').innerHTML =
   pelit.map(p => `<a href="${p.kansio}/" style="background:${p.vari}">${p.kuva}${p.nimi}</a>`).join('');

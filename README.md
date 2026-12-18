@@ -9,6 +9,7 @@ Yksinkertaisia selainpelejä lapsille. Toimii tietokoneella (nuolinäppäimet) j
 | Peli | Suora linkki |
 |---|---|
 | Matopeli | https://kotiproffa.github.io/lasten-pelit/matopeli/ |
+| Lumityöt | https://kotiproffa.github.io/lasten-pelit/lumityot/ |
 
 Pelit ovat tavallisia HTML-tiedostoja, joten niitä pelataan selaimella. Mitään ei tarvitse asentaa.
 
@@ -100,6 +101,8 @@ lasten-pelit/
   index.html        etusivu, josta pelin voi valita
   matopeli/
     index.html      peli
+  lumityot/
+    index.html      lumenauraus (naapurin auton väli: lumityot/?naapuri=60 sekunteina)
   seuraava-peli/
     index.html
 ```
