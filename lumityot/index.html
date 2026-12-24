@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Lumityöt</title>
-<meta name="claude:search" content="Lumenauraus-peli lapsille: piha ylhäältä päin, lapsi auraa lunta lapiolla tai kolalla, vie lunta kasaan talon ja autokatoksen väliin tai heittää nurmelle. Liukurilla lasketaan mäkeä lumikasasta, ja mitä isompi kasa, sitä pidemmälle pääsee. Puhtaalla asfaltilla liukuri jarruttaa, lumella liukuu paremmin. Naapurin auto jää välillä jumiin tielle ja sitä työnnetään. Kun lumikasa on täynnä, naapuri Teemu hakee lumet vihreällä pienkuormaajalla. Kadulla seisovalla traktorilla ajetaan noin minuutin mittainen mutkatie metsän läpi takaisin kotiin; aura heittää lumen penkoiksi, ja aurattu tie pitää naapurin auton liikkeellä. Lumisade-nappi tuo uuden kerroksen lunta. Kun piha on puhdas, talon ovi aukeaa keittiöön: jääkaapista haetaan taikina ja luumuhillo, leikataan joulutortut, paistetaan uunissa ja syödään – maha kasvaa, ja lumitöissä se taas pienenee.">
+<meta name="claude:search" content="Lumenauraus-peli lapsille: piha ylhäältä päin, lapsi auraa lunta lapiolla tai kolalla, vie lunta kasaan talon ja autokatoksen väliin tai heittää nurmelle. Liukurilla lasketaan mäkeä lumikasasta, ja mitä isompi kasa, sitä pidemmälle pääsee. Puhtaalla asfaltilla liukuri jarruttaa, lumella liukuu paremmin. Naapurin auto jää välillä jumiin tielle ja sitä työnnetään. Kun lumikasa on täynnä, naapuri Teemu hakee lumet vihreällä pienkuormaajalla. Kadulla seisovalla traktorilla ajetaan noin minuutin mittainen mutkatie metsän läpi takaisin kotiin; aura heittää lumen penkoiksi, ja aurattu tie pitää naapurin auton liikkeellä. Lumisade-nappi tuo uuden kerroksen lunta. Kun piha on puhdas, talon ovi aukeaa keittiöön: jääkaapista haetaan taikina ja luumuhillo, leikataan joulutortut, paistetaan uunissa ja syödään – maha kasvaa, ja lumitöissä se taas pienenee. Polkua pitkin pääsee naapuriin: pyöritetään lumiukon pallot, haetaan porkkana nenäksi ja kivet napeiksi, ja sitten kolme lasta tulee ulos lumisotaan.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&display=swap" rel="stylesheet">
 <style>
@@ -77,7 +77,7 @@ canvas:focus-visible{outline:4px solid #fff}
       <button data-tyokalu="lapio"><svg viewBox="0 0 100 100" aria-hidden="true"><rect x="47" y="8" width="7" height="56" rx="3" fill="#8a5a2b"/><rect x="40" y="6" width="21" height="8" rx="4" fill="#333"/><path d="M33 60h35l-4 30H37z" fill="#e2452f"/><ellipse cx="50" cy="63" rx="13" ry="5" fill="#fff"/></svg>Lapio<small>Nopea, mutta ottaa vähän lunta</small></button>
       <button data-tyokalu="kola"><svg viewBox="0 0 100 100" aria-hidden="true"><path d="M30 8l16 52M70 8L54 60" stroke="#555" stroke-width="6" stroke-linecap="round"/><rect x="24" y="5" width="52" height="8" rx="4" fill="#333"/><rect x="10" y="58" width="80" height="30" rx="6" fill="#2f7fd0"/><ellipse cx="50" cy="60" rx="34" ry="8" fill="#fff"/></svg>Kola<small>Hidas, mutta ottaa paljon lunta</small></button>
     </div>
-    <p>Vie lumi kasaan talon ja autokatoksen väliin tai heitä nurmelle. Autokatoksessa voit vaihtaa työkalun – ja siellä on myös liukuri! Kadulla odottaa traktori, jolla voi aurata mutkatien.</p>
+    <p>Vie lumi kasaan talon ja autokatoksen väliin tai heitä nurmelle. Autokatoksessa voit vaihtaa työkalun – ja siellä on myös liukuri! Kadulla odottaa traktori, jolla voi aurata mutkatien. Oikealta vie polku naapuriin tekemään lumiukkoa!</p>
   </div>
 </div>
 <div id="ohjain" aria-label="Ohjausnapit">
@@ -121,11 +121,11 @@ function alue(x, y){
     if (y <= 11) return x === 0 ? 'varasto' : 'katos';
     return 'aita';
   }
-  if (x >= 14) return 'nurmi';
+  if (x >= 14) return y === 10 ? 'polku' : 'nurmi';          // polku naapuriin
   if (y <= 2) return (x >= 8 && x <= 11) ? 'tie' : 'nurmi';
   return 'piha';
 }
-const kaveltava = z => z === 'piha' || z === 'katos' || z === 'tie' || z === 'lattia';
+const kaveltava = z => z === 'piha' || z === 'katos' || z === 'tie' || z === 'lattia' || z === 'polku' || z === 'hanki' || z === 'portti';
 const kaatopaikka = z => z === 'nurmi' || z === 'katu' || z === 'kasa';
 const PAIKAT = {lapio: {x: 1, y: 9}, kola: {x: 1, y: 10}, liukuri: {x: 1, y: 11}};
 
@@ -142,6 +142,7 @@ function uusiPeli(){
   paikka = 'piha';
   kt = uusiLeivonta();
   uusiTraktori();
+  uusiNaapuri();
   auto = null;
   teemu = null;
   naapuriAjastin = NAAPURI_EKA;
@@ -181,7 +182,7 @@ function poksahdus(x, y, maara = 10, vari = '#fff'){
 function paivitaTiedot(){
   const tk = paikka === 'piha' ? (p.traktorissa ? {nimi: 'Traktori', kapasiteetti: 0} : TYOKALUT[p.tyokalu]) : null;
   const kuorma = p.kuorma;
-  el('tyokalu').textContent = paikka === 'keittio' ? (KASISSA[kt.kasi] || 'Keittiö') : paikka === 'tie' ? 'Traktori' : tk ? tk.nimi : '–';
+  el('tyokalu').textContent = paikka === 'naapuri' ? (KANNOSSA[np.kasi] || 'Naapurissa') : paikka === 'keittio' ? (KASISSA[kt.kasi] || 'Keittiö') : paikka === 'tie' ? 'Traktori' : tk ? tk.nimi : '–';
   const m = el('mittari');
   m.style.display = tk && tk.kapasiteetti ? '' : 'none';
   if (tk && tk.kapasiteetti){
@@ -213,7 +214,7 @@ function kasaanMahtuu(){
 
 function kaada(x, y, maara){
   const z = alue(x, y);
-  if (kaatopaikka(z)){
+  if (kaatopaikka(z) || z === 'polku'){
     tilasto.aurattu += maara;
     if (z === 'kasa'){
       const oli = kasa;
@@ -232,6 +233,7 @@ function kaada(x, y, maara){
 function heita(){
   if (!pelissa || siirtyma) return;
   if (paikka === 'keittio'){ kaytaEdessa(); return; }
+  if (paikka === 'naapuri'){ heitaLumipallo(); return; }
   if (p.traktorissa){ nousePois(); return; }
   if (lasku || p.kuorma <= 0) return;
   const tk = TYOKALUT[p.tyokalu];
@@ -270,7 +272,7 @@ function paivitaOvi(){
     if (paikka === 'piha') for (let i = 0; i < 5; i++) poksahdus((7 + Math.random() * 7) * T, (4 + Math.random() * 8) * T, 14, ['#ffcf3f', '#e2452f', '#3fa9f5', '#2f9a3a'][i % 4]);
     sävel(523, .2, 'triangle'); sävel(659, .2, 'triangle', .15, .12); sävel(784, .35, 'triangle', .15, .24);
   } else {
-    ilmoita(paikka === 'piha' ? 'Pihalla on taas lunta – ovi meni kiinni!' : 'Ulkona sataa lunta! Pihalle pääsee silti.', 3);
+    ilmoita(paikka === 'piha' ? 'Pihalla on taas lunta – ovi meni kiinni!' : paikka === 'naapuri' ? 'Kotipihalla on taas lunta!' : 'Ulkona sataa lunta! Pihalle pääsee silti.', 3);
   }
 }
 
@@ -280,6 +282,7 @@ function yritaAskel(d){
   if (p.traktorissa){ askelTraktorilla(d); return; }
   p.suunta = d;
   if (paikka === 'keittio'){ askelKeittiossa(d); return; }
+  if (paikka === 'naapuri'){ askelNaapurissa(d); return; }
   const nx = p.x + d.x, ny = p.y + d.y, z = alue(nx, ny);
   if (traktoriParkissa(nx, ny)){ nouseTraktoriin(); return; }
 
@@ -321,6 +324,7 @@ function yritaAskel(d){
   kesto *= mahaKerroin();
   p.liike = {x0: p.x, y0: p.y, t: 0, kesto: kesto / 1000};
   p.x = nx; p.y = ny;
+  if (z === 'polku' && nx === C - 1){ siirry('naapuri'); return; }
 
   // Työkalun vaihto autokatoksessa
   for (const [nimi, paikka] of Object.entries(PAIKAT)){
@@ -402,6 +406,7 @@ function aloitaLumisade(){
   const ruudut = [];
   for (let y = 0; y < R; y++) for (let x = 0; x < C; x++) if (alue(x, y) === 'piha') ruudut.push({x, y});
   for (let y = 0; y < TIE_H; y++) for (let x = 0; x < TIE_W; x++) if (tieAlue(x, y) === 'tie') ruudut.push({x, y, tie: true});
+  for (let y = 0; y < R; y++) for (let x = 0; x < C; x++) if (np.rulla[y][x]) ruudut.push({x, y, naapuri: true});
   for (let i = ruudut.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [ruudut[i], ruudut[j]] = [ruudut[j], ruudut[i]]; }
   lumisade = {ruudut, t: 0, kesto: 4, annettu: 0};
   el('sada').disabled = true;
@@ -496,7 +501,7 @@ function paivitaAuto(dt){
 let paikka = 'piha', oviAuki = false, siirtyma = null, kt = null;
 const TORTTUJA = 6, PAISTOAIKA = 8;
 const KASISSA = {taikina: 'Taikina', hillo: 'Luumuhillo', pelti: 'Pelti'};
-const KOHTEET = ['jaakaappi', 'uuni', 'poyta', 'ovi'];
+const KOHTEET = ['jaakaappi', 'uuni', 'poyta', 'ovi', 'porkkanat', 'kivet', 'lumiukko'];
 function uusiLeivonta(){ return {taikina: false, hillo: false, tortut: [], pelti: 'poyta', paisto: 0, kasi: null, jaakaappiAuki: 0, veitsi: 0}; }
 const mahaKerroin = () => 1 + Math.min(p.maha, 15) * .03;     // iso maha hidastaa vähän
 
@@ -510,7 +515,7 @@ function keittioAlue(x, y){
   if (x <= 2 && y >= 11) return 'kuusi';
   return 'lattia';
 }
-const ruutu = (x, y) => paikka === 'keittio' ? keittioAlue(x, y) : paikka === 'tie' ? tieAlue(x, y) : alue(x, y);
+const ruutu = (x, y) => paikka === 'keittio' ? keittioAlue(x, y) : paikka === 'tie' ? tieAlue(x, y) : paikka === 'naapuri' ? naapuriAlue(x, y) : alue(x, y);
 
 function siirry(kohde){
   siirtyma = {t: 0, kohde, vaihdettu: false};
@@ -531,6 +536,14 @@ function vaihdaPaikka(kohde){
   } else if (mista === 'tie'){
     const vasemmalta = tieSuunta === 'oikea';
     p.x = p.px = vasemmalta ? 0 : C - 1; p.y = p.py = 14; p.suunta = {x: vasemmalta ? 1 : -1, y: 0};
+    ilmoita('Kotona taas!', 2);
+  } else if (kohde === 'naapuri'){
+    p.x = p.px = 1; p.y = p.py = 10; p.suunta = {x: 1, y: 0};
+    const b = np.pallo;
+    if (b && b.x === 1 && b.y === 10) b.x = b.x0 = b.px = 2;          // pallo ei jää portin eteen
+    ilmoita(np.valmis ? 'Lumisota jatkuu!' : np.palloja ? 'Jatketaan lumiukkoa!' : 'Naapurin piha! Tehdään lumiukko. ⛄', 3);
+  } else if (mista === 'naapuri'){
+    p.x = p.px = C - 2; p.y = p.py = 10; p.suunta = {x: -1, y: 0};
     ilmoita('Kotona taas!', 2);
   } else if (kohde === 'keittio'){
     p.x = p.px = 18; p.y = p.py = 7; p.suunta = {x: -1, y: 0};
@@ -1126,6 +1139,363 @@ function piirraTiePalkki(){
   g.fillStyle = '#12305a'; g.fillText(teksti, x + w / 2, y + 21);
 }
 
+// ---------- Naapurin piha: lumiukko ja lumisota ----------
+// Pihan oikeasta reunasta vie polku naapuriin, ja sinne pääsee aina. Lumipalloa työnnetään
+// edellä ja se kasvaa lumessa. Kolmesta pallosta tulee lumiukko, porkkana tuodaan korista ja
+// napit kivikasasta pihan kulmalta. Valmis lumiukko houkuttelee kolme lasta lumisotaan.
+const UKKO = {x: 10, y: 8}, PALLOT_TARVE = [9, 7, 5], NAPPEJA = 3;
+const PALLO_NIMI = ['alapallo', 'keskipallo', 'pää'], PALLO_ALKU = [[5, 10], [14, 10], [6, 6], [15, 7]];
+const LUMIPALLOJA_MAX = 5, ASKELIA_PALLOON = 3;
+const KANNOSSA = {porkkana: 'Porkkana', kivet: 'Kivet'};
+let np;
+
+function naapuriAlue(x, y){
+  if (x < 0 || y < 0 || x >= C || y >= R) return 'raja';
+  if (x === 0 && y === 10) return 'portti';
+  if (x === 0 || x === 19 || y === 0 || y === 14) return 'aita';
+  if (x >= 6 && x <= 13 && y <= 3) return 'talo';
+  if (x === 12 && y === 4) return 'porkkanat';
+  if (x >= 17 && y >= 12) return 'kivet';
+  if (np && np.palloja > 0 && x === UKKO.x && y === UKKO.y) return 'lumiukko';
+  return 'hanki';
+}
+function uusiNaapuri(){
+  np = {rulla: Array.from({length: R}, () => Array(C).fill(false)), jaljet: [], pallo: null, palloja: 0, nousu: 0,
+    nena: false, napit: 0, valmis: false, kasi: null, lapset: [], lentavat: [], lumipallot: 0, askeleet: 0, osumat: 0, lumessa: 0};
+  uusiPallo();
+}
+function uusiPallo(){
+  const [x, y] = PALLO_ALKU.slice(np.palloja).concat(PALLO_ALKU).find(([a, b]) => paikka !== 'naapuri' || Math.abs(a - p.x) + Math.abs(b - p.y) > 1);
+  np.pallo = {x, y, x0: x, y0: y, px: x, py: y, koko: 1, kierto: 0};
+}
+const palloValmis = () => np.pallo && np.pallo.koko >= PALLOT_TARVE[np.palloja];
+
+function vihjeNaapuri(){
+  if (np.pallo){
+    const nimi = PALLO_NIMI[np.palloja];
+    return palloValmis() ? (np.palloja ? `Työnnä ${nimi} lumiukon päälle!` : 'Työnnä pallo merkin kohdalle!')
+      : `Pyöritä lumessa: ${nimi} (${Math.floor(np.pallo.koko)}/${PALLOT_TARVE[np.palloja]})`;
+  }
+  if (np.kasi === 'porkkana') return 'Laita porkkana lumiukon nenäksi';
+  if (np.kasi === 'kivet') return `Laita kivet napeiksi (${np.napit}/${NAPPEJA})`;
+  return np.nena ? 'Hae kiviä pihan kulmalta napeiksi' : 'Hae porkkana korista talon edestä';
+}
+
+function askelNaapurissa(d){
+  const nx = p.x + d.x, ny = p.y + d.y, z = naapuriAlue(nx, ny), b = np.pallo;
+  if (z === 'porkkanat' || z === 'kivet'){ poimi(z); p.odota = .35; return; }
+  if (z === 'lumiukko'){ koristele(); p.odota = .35; return; }
+  if (z === 'talo' && nx === 10){ ilmoita(np.valmis ? 'Lapset ovat ulkona leikkimässä!' : 'Ehkä täältä tullaan ulos, kun lumiukko on valmis…', 2.5); p.odota = .5; return; }
+  if (z !== 'hanki' && z !== 'portti'){ p.odota = .12; return; }
+  let kesto = .17 * mahaKerroin();
+  if (b && b.x === nx && b.y === ny){
+    const bx = nx + d.x, by = ny + d.y, bz = naapuriAlue(bx, by);
+    if (bx === UKKO.x && by === UKKO.y && palloValmis()){ nostaPallo(); return; }
+    if (bz === 'lumiukko'){ ilmoita('Pallo on vielä liian pieni. Pyöritä lisää!', 2); p.odota = .4; return; }
+    b.x0 = b.x; b.y0 = b.y;
+    // Reunaa vasten pallo pyörähtää lapsen toiselle puolelle, joten se ei jää jumiin
+    if (bz === 'hanki'){ b.x = bx; b.y = by; } else { b.x = p.x; b.y = p.y; }
+    const oliValmis = palloValmis();
+    b.koko = Math.min(PALLOT_TARVE[np.palloja] + 2, b.koko + (np.rulla[b.y][b.x] ? .34 : 1));
+    np.rulla[b.y][b.x] = true;
+    b.kierto++;
+    kohina(.12, .1, 600);
+    if (!oliValmis && palloValmis()){ ilmoita('Pallo on tarpeeksi iso! ⛄', 2); pling(); }
+    kesto = .22;
+  }
+  p.liike = {x0: p.x, y0: p.y, t: 0, kesto};
+  p.x = nx; p.y = ny;
+  if (z === 'portti'){ siirry('piha'); return; }
+  np.jaljet.push({x: nx, y: ny, k: Math.atan2(d.y, d.x)});
+  if (np.jaljet.length > 90) np.jaljet.shift();
+  // Lumessa kävellessä syntyy lumipalloja
+  if (np.valmis && np.lumipallot < LUMIPALLOJA_MAX && ++np.askeleet >= ASKELIA_PALLOON){
+    np.askeleet = 0; np.lumipallot++;
+    sävel(520 + np.lumipallot * 60, .08, 'sine', .12);
+  }
+}
+
+function nostaPallo(){
+  np.palloja++; np.pallo = null; np.nousu = .4;
+  p.odota = .4;
+  kohina(.3, .25, 500); pling();
+  poksahdus((UKKO.x + .5) * T, (UKKO.y + .5) * T, 18);
+  if (np.palloja < 3){
+    uusiPallo();
+    ilmoita(np.palloja === 1 ? 'Hienoa! Seuraavaksi keskipallo.' : 'Enää pää puuttuu!', 3);
+  } else ilmoita('Pallot paikoillaan! Hae porkkana ja kiviä.', 3);
+}
+
+function poimi(z){
+  const mika = z === 'kivet' ? 'kivet' : 'porkkana';
+  if (np.valmis) ilmoita('Lumiukko on jo valmis!', 2);
+  else if (np.palloja < 3) ilmoita('Pyöritä ensin lumiukon pallot.', 2);
+  else if (np.kasi === mika) ilmoita(mika === 'kivet' ? 'Vie kivet lumiukolle!' : 'Vie porkkana lumiukolle!', 2);
+  else if (np.kasi) ilmoita('Kädet ovat täynnä. Käy ensin lumiukolla.', 2);
+  else if (mika === 'porkkana' && np.nena) ilmoita('Nenä on jo paikallaan.', 2);
+  else if (mika === 'kivet' && np.napit >= NAPPEJA) ilmoita('Napit ovat jo paikallaan.', 2);
+  else { np.kasi = mika; pling(); ilmoita(mika === 'kivet' ? 'Otit kiviä napeiksi.' : 'Otit porkkanan nenäksi.', 2); }
+  paivitaTiedot();
+}
+
+function koristele(){
+  if (np.valmis || np.palloja < 3) return;
+  if (np.kasi === 'porkkana'){ np.nena = true; np.kasi = null; pling(); ilmoita('Hieno nenä! 🥕', 2); }
+  else if (np.kasi === 'kivet'){ np.napit++; pling(); if (np.napit >= NAPPEJA) np.kasi = null; }
+  else ilmoita(vihjeNaapuri() + '.', 2);
+  if (np.nena && np.napit >= NAPPEJA) lumiukkoValmis();
+  paivitaTiedot();
+}
+
+function lumiukkoValmis(){
+  np.valmis = true;
+  ilmoita('Lumiukko on valmis! Lapset tulevat ulos! ⛄', 4);
+  for (let i = 0; i < 4; i++) poksahdus((8 + Math.random() * 5) * T, (6 + Math.random() * 4) * T, 14, ['#ffcf3f', '#e2452f', '#3fa9f5', '#2f9a3a'][i]);
+  sävel(523, .2, 'triangle'); sävel(659, .2, 'triangle', .15, .12); sävel(784, .35, 'triangle', .15, .24);
+  const varit = [['#d64fa0', '#ffcf3f'], ['#2f9a3a', '#e2452f'], ['#8a5ad6', '#ff9a2e']], kohteet = [[5, 6], [14, 7], [10, 11]];
+  np.lapset = varit.map(([takki, pipo], i) => ({x: 10, y: 3.7, k: Math.PI / 2, takki, pipo, viive: 1 + i * .8, kohde: kohteet[i], lepo: 0,
+    heitto: 3.5 + i, osuma: 0, kavely: 0, liikkuu: false, puhe: ['Vau, lumiukko!', 'Lumisota!', 'Minäkin tulen!'][i], puheT: 2}));
+}
+
+function lennata(heittaja, kohde, x1, y1){
+  const matka = Math.hypot(x1 - heittaja.x, y1 - heittaja.y);
+  np.lentavat.push({heittaja, kohde, x0: heittaja.x, y0: heittaja.y, x1, y1, t: 0, kesto: .3 + matka * .06});
+  kohina(.1, .08, 2200);
+}
+
+function heitaLumipallo(tahti = null){
+  if (!np.valmis){ ilmoita(vihjeNaapuri() + '.', 2); return; }
+  if (np.lumipallot <= 0){ ilmoita('Kävele lumessa, niin saat lumipalloja!', 2); return; }
+  // Autetaan tähtäyksessä: lähin lapsi katseen suunnassa
+  let paras = 9;
+  if (!tahti) for (const l of np.lapset){
+    const dx = l.x - p.px, dy = l.y - p.py, m = Math.hypot(dx, dy);
+    if (l.viive <= 0 && m < paras && dx * p.suunta.x + dy * p.suunta.y >= m * .3){ paras = m; tahti = l; }
+  }
+  np.lumipallot--;
+  const oma = {x: p.px, y: p.py, oma: true};
+  if (tahti) lennata(oma, tahti, tahti.x, tahti.y);
+  else lennata(oma, null, p.px + p.suunta.x * 5, p.py + p.suunta.y * 5);
+}
+
+function osuma(b){
+  const X = (b.x1 + .5) * T, Y = (b.y1 + .5) * T;
+  poksahdus(X, Y, 12); kohina(.15, .18, 900);
+  if (b.kohde === p){
+    if (Math.hypot(p.px - b.x1, p.py - b.y1) < .7){ np.lumessa = 1.5; sävel(300, .12, 'sine', .15); }
+  } else if (b.kohde && Math.hypot(b.kohde.x - b.x1, b.kohde.y - b.y1) < .9){
+    const l = b.kohde;
+    l.osuma = 1.1; l.puhe = ['Hihii!', 'Osuma!', 'Hahaa!', 'Kylmää!'][Math.floor(Math.random() * 4)]; l.puheT = 1.1;
+    if (b.heittaja.oma){ np.osumat++; sävel(700, .1, 'triangle'); sävel(1050, .14, 'triangle', .12, .08); }
+  }
+}
+
+function paivitaNaapuri(dt){
+  const b = np.pallo;
+  np.nousu = Math.max(0, np.nousu - dt);
+  np.lumessa = Math.max(0, np.lumessa - dt);
+  if (b){
+    const s = p.liike ? Math.min(1, p.liike.t / p.liike.kesto) : 1;
+    b.px = b.x0 + (b.x - b.x0) * s; b.py = b.y0 + (b.y - b.y0) * s;
+    if (s >= 1){ b.x0 = b.x; b.y0 = b.y; }
+  }
+  for (const l of np.lapset){
+    if (l.viive > 0){ l.viive -= dt; continue; }
+    l.puheT -= dt; l.osuma = Math.max(0, l.osuma - dt);
+    l.liikkuu = false;
+    if (l.osuma > 0) continue;
+    const dx = l.kohde[0] - l.x, dy = l.kohde[1] - l.y, m = Math.hypot(dx, dy);
+    if (m < .1){
+      l.lepo -= dt;
+      if (l.lepo <= 0){
+        for (let i = 0; i < 10; i++){
+          l.kohde = [2 + Math.random() * 14, 5.2 + Math.random() * 7.5];
+          if (Math.hypot(l.kohde[0] - p.x, l.kohde[1] - p.y) > 3 && Math.hypot(l.kohde[0] - UKKO.x, l.kohde[1] - UKKO.y) > 1.5) break;
+        }
+        l.lepo = .5 + Math.random() * 1.5;
+      }
+    } else {
+      const v = Math.min(m, 2.4 * dt);
+      l.x += dx / m * v; l.y += dy / m * v; l.k = Math.atan2(dy, dx); l.kavely += dt; l.liikkuu = true;
+      // Lumiukko kierretään
+      const ux = l.x - UKKO.x, uy = l.y - UKKO.y, um = Math.hypot(ux, uy) || 1;
+      if (um < 1.1){ l.x = UKKO.x + ux / um * 1.1 - uy / um * v; l.y = UKKO.y + uy / um * 1.1 + ux / um * v; }
+    }
+    l.heitto -= dt;
+    if (l.heitto <= 0){
+      l.heitto = 2.2 + Math.random() * 2.5;
+      const muut = np.lapset.filter(o => o !== l && o.viive <= 0);
+      const kohde = Math.random() < .5 || !muut.length ? p : muut[Math.floor(Math.random() * muut.length)];
+      const kx = kohde === p ? p.px : kohde.x, ky = kohde === p ? p.py : kohde.y;
+      l.k = Math.atan2(ky - l.y, kx - l.x);
+      lennata(l, kohde, kx, ky);
+    }
+  }
+  for (let i = np.lentavat.length - 1; i >= 0; i--){
+    const h = np.lentavat[i];
+    h.t += dt;
+    if (h.heittaja.oma && h.kohde){ h.x1 = h.kohde.x; h.y1 = h.kohde.y; }     // oma heitto osuu tähdättyyn
+    if (h.t >= h.kesto){ np.lentavat.splice(i, 1); osuma(h); }
+  }
+}
+
+// ---------- Naapurin pihan piirtäminen ----------
+function lumipallo(x, y, r){
+  g.fillStyle = 'rgba(110,140,190,.4)'; g.beginPath(); g.ellipse(x + 4, y + r * .45, r, r * .75, 0, 0, Math.PI * 2); g.fill();
+  g.fillStyle = '#fff'; g.strokeStyle = '#a9bfe0'; g.lineWidth = 2;
+  g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill(); g.stroke();
+  g.fillStyle = 'rgba(170,195,235,.45)'; g.beginPath(); g.ellipse(x + r * .15, y + r * .45, r * .65, r * .35, 0, 0, Math.PI * 2); g.fill();
+}
+
+function piirraUkko(){
+  const x = (UKKO.x + .5) * T, y = (UKKO.y + .5) * T, pomppu = np.nousu * 40;
+  if (!np.palloja){
+    const hehku = palloValmis() ? .55 + .45 * Math.sin(aika * 5) : .5;
+    g.strokeStyle = palloValmis() ? `rgba(255,170,30,${hehku})` : `rgba(47,127,208,${hehku})`; g.lineWidth = 4; g.setLineDash([9, 7]);
+    g.beginPath(); g.arc(x, y, T * .55, 0, Math.PI * 2); g.stroke(); g.setLineDash([]);
+    return;
+  }
+  const osa = i => np.palloja === i + 1 ? pomppu : 0;
+  if (np.valmis){
+    g.strokeStyle = '#6b4a2b'; g.lineWidth = 4; g.lineCap = 'round';
+    const h = Math.sin(aika * 3) * 4;
+    for (const s of [-1, 1]){
+      g.beginPath(); g.moveTo(x + s * 16, y - 26); g.lineTo(x + s * 42, y - 42 - h * s); g.moveTo(x + s * 34, y - 37 - h * s * .7); g.lineTo(x + s * 38, y - 50 - h * s); g.stroke();
+    }
+  }
+  lumipallo(x, y + 4 - osa(0), 30);
+  if (np.palloja > 1) lumipallo(x, y - 28 - osa(1), 22);
+  if (np.palloja > 2){
+    const py = y - 58 - osa(2);
+    lumipallo(x, py, 16);
+    g.fillStyle = '#222'; g.beginPath(); g.arc(x - 6, py - 4, 2.5, 0, Math.PI * 2); g.arc(x + 6, py - 4, 2.5, 0, Math.PI * 2); g.fill();
+    if (np.nena){ g.fillStyle = '#ff8a1e'; g.beginPath(); g.moveTo(x - 2, py - 2); g.lineTo(x + 20, py + 3); g.lineTo(x - 2, py + 5); g.fill(); }
+    if (np.valmis){ g.strokeStyle = '#222'; g.lineWidth = 2; g.beginPath(); g.arc(x, py + 4, 7, .3, Math.PI - .3); g.stroke(); }
+    g.fillStyle = '#3a3f47';
+    for (let i = 0; i < np.napit; i++){ g.beginPath(); g.arc(x, y - 36 + i * 13, 4, 0, Math.PI * 2); g.fill(); }
+    if (np.kasi){
+      g.strokeStyle = `rgba(255,190,30,${.55 + .45 * Math.sin(aika * 5)})`; g.lineWidth = 4; g.beginPath(); g.ellipse(x, y - 22, 42, 62, 0, 0, Math.PI * 2); g.stroke();
+    }
+  }
+}
+
+function piirraNaapurinLapsi(l){
+  if (l.viive > 0) return;
+  const cx = (l.x + .5) * T, cy = (l.y + .5) * T - (l.osuma > 0 ? Math.abs(Math.sin(l.osuma * 14)) * 8 : 0), a = l.liikkuu ? Math.sin(l.kavely * 20) * 3 : 0;
+  g.fillStyle = 'rgba(40,60,100,.3)'; g.beginPath(); g.ellipse(cx + 4, (l.y + .5) * T + 6, T * .3, T * .26, 0, 0, Math.PI * 2); g.fill();
+  g.save(); g.translate(cx, cy); g.rotate(l.k); g.scale(.92, .92);
+  const piste = (x, y, r, c) => { g.fillStyle = c; g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill(); };
+  piste(-2 + a, -7, 6, '#1f2d44'); piste(-2 - a, 7, 6, '#1f2d44');
+  g.fillStyle = l.takki; g.beginPath(); g.ellipse(0, 0, T * .26, T * .32, 0, 0, Math.PI * 2); g.fill();
+  piste(T * .2, -T * .26, 6, '#fff'); piste(T * .2, T * .26, 6, '#fff');
+  piste(T * .05, 0, T * .17, '#f5d0b0');
+  g.fillStyle = l.pipo; g.beginPath(); g.arc(0, 0, T * .18, Math.PI * .5, Math.PI * 1.5); g.fill();
+  piste(-T * .16, 0, 5, '#fff');
+  if (l.osuma > 0) for (const [x, y] of [[-6, -8], [5, 7], [-9, 6]]) piste(x, y, 5, '#fff');
+  g.restore();
+}
+
+function piirraNaapuriPiha(){
+  g.fillStyle = '#e9f1fc'; g.fillRect(0, 0, C * T, R * T);
+  for (let y = 0; y < R; y++) for (let x = 0; x < C; x++){
+    g.fillStyle = 'rgba(165,190,230,.28)';
+    for (let i = 0; i < 2; i++){ g.beginPath(); g.ellipse((x + satunnainen(x, y, i)) * T, (y + satunnainen(y, x, i)) * T, 9, 4, 0, 0, Math.PI * 2); g.fill(); }
+  }
+  // Pallon jäljet: lumi on tarttunut palloon ja nurmi pilkottaa
+  for (let y = 0; y < R; y++) for (let x = 0; x < C; x++) if (np.rulla[y][x]){
+    g.fillStyle = '#c3d6c4'; pyorea(x * T + 3, y * T + 3, T - 6, T - 6, 12); g.fill();
+    g.fillStyle = '#8fb08a';
+    for (let i = 0; i < 5; i++) g.fillRect(x * T + 8 + satunnainen(x, y, i) * 30, y * T + 8 + satunnainen(y, x, i) * 28, 3, 6);
+  }
+  // Polku portilta
+  g.fillStyle = '#cbd9ec'; pyorea(-10, 10 * T + 6, 2 * T, T - 12, 14); g.fill();
+  g.fillStyle = 'rgba(110,135,180,.45)';
+  for (const j of np.jaljet){
+    g.save(); g.translate((j.x + .5) * T, (j.y + .5) * T); g.rotate(j.k);
+    g.beginPath(); g.ellipse(-8, -6, 6, 3.5, 0, 0, Math.PI * 2); g.ellipse(8, 6, 6, 3.5, 0, 0, Math.PI * 2); g.fill();
+    g.restore();
+  }
+  // Kuusiaita ympärillä, portti vasemmalla
+  for (let y = 0; y < R; y++) for (let x = 0; x < C; x++) if (naapuriAlue(x, y) === 'aita') kuusi((x + .5) * T, (y + .5) * T, 1.05);
+  g.fillStyle = '#8a5a2b'; g.fillRect(T * .4, 10 * T - 5, 10, 12); g.fillRect(T * .4, 11 * T - 6, 10, 12);
+
+  // Talo ja ovi
+  const X = 6 * T, W = 8 * T, H = 4 * T - 8;
+  g.fillStyle = '#d9e2ea'; pyorea(X + 4, 4, W - 8, H, 6); g.fill();
+  g.fillStyle = '#3f6f9e'; g.fillRect(X + 10, 8, W - 20, H / 2 - 6);
+  g.fillStyle = '#335c85'; g.fillRect(X + 10, H / 2 + 2, W - 20, H / 2 - 14);
+  g.fillStyle = 'rgba(255,255,255,.9)';
+  for (let i = 0; i < 12; i++){ g.beginPath(); g.ellipse(X + 26 + i * 30.5, H / 2 + 2, 20, 8, 0, 0, Math.PI * 2); g.fill(); }
+  g.fillStyle = '#b0b6bd'; g.fillRect(10 * T - 4, H, T + 8, 14);
+  g.fillStyle = np.valmis ? '#ffe9a8' : '#7a3b2e'; g.fillRect(10 * T + 2, H - 8, T - 4, 12);
+  if (np.valmis){ g.fillStyle = '#7a3b2e'; g.fillRect(10 * T - 2, H - 4, 6, 26); }
+  // Porkkanakori
+  const kx = 12.5 * T, ky = 4.5 * T;
+  g.fillStyle = 'rgba(90,110,150,.3)'; g.beginPath(); g.ellipse(kx + 4, ky + 8, 20, 14, 0, 0, Math.PI * 2); g.fill();
+  g.fillStyle = '#a07a50'; g.beginPath(); g.arc(kx, ky, 19, 0, Math.PI * 2); g.fill();
+  g.fillStyle = '#6b4a2b'; g.beginPath(); g.arc(kx, ky, 14, 0, Math.PI * 2); g.fill();
+  for (let i = 0; i < 4; i++) porkkana(kx - 12 + i * 5, ky - 7 + i * 5, .8);
+  // Kivikasa kulmalla
+  for (let i = 0; i < 16; i++){
+    const x = (17.2 + satunnainen(i, 3, 1) * 1.6) * T, y = (12.25 + satunnainen(i, 7, 2) * 1.5) * T, r = 8 + satunnainen(i, 5, 3) * 7;
+    g.fillStyle = 'rgba(70,90,130,.3)'; g.beginPath(); g.arc(x + 3, y + 4, r, 0, Math.PI * 2); g.fill();
+    g.fillStyle = ['#7c838d', '#5f6670', '#949ba5'][i % 3]; g.beginPath(); g.ellipse(x, y, r, r * .8, i, 0, Math.PI * 2); g.fill();
+  }
+  // Seuraava haettava hehkuu
+  if (np.palloja === 3 && !np.valmis && !np.kasi){
+    g.strokeStyle = `rgba(255,170,30,${.55 + .45 * Math.sin(aika * 5)})`; g.lineWidth = 5;
+    if (!np.nena){ g.beginPath(); g.arc(kx, ky, 27, 0, Math.PI * 2); g.stroke(); }
+    if (np.napit < NAPPEJA){ pyorea(17 * T + 2, 12 * T + 2, 2 * T - 4, 2 * T - 4, 14); g.stroke(); }
+  }
+  // Oma työkalu odottaa portin pielessä
+  if (p.tyokalu){ g.save(); g.translate(1.5 * T + (p.tyokalu === 'liukuri' ? 30 : 0), 9.4 * T); g.rotate(p.tyokalu === 'liukuri' ? 0 : -Math.PI / 2); piirraTyokalu(p.tyokalu, p.kuorma); g.restore(); }
+
+  if (np.pallo){
+    const b = np.pallo, r = 11 + Math.min(1, b.koko / 9) * 18, x = (b.px + .5) * T, y = (b.py + .5) * T;
+    lumipallo(x, y, r);
+    g.strokeStyle = 'rgba(140,170,215,.7)'; g.lineWidth = 2;
+    const k = (b.px + b.py) * 1.7;
+    g.beginPath(); g.arc(x, y, r * .6, k, k + 1.4); g.stroke(); g.beginPath(); g.arc(x, y, r * .35, k + 3, k + 4.6); g.stroke();
+  }
+  // Lumiukko peittää takana olijat ja jää edessä olevien taakse
+  const oma = () => {
+    piirraLapsi(p.px, p.py, p.suunta, null, 0, false);
+    const X = (p.px + .5) * T, Y = (p.py + .5) * T, sx = p.suunta.x * 20, sy = p.suunta.y * 20;
+    if (np.kasi === 'porkkana') porkkana(X + sx, Y + sy, 1);
+    if (np.kasi === 'kivet') for (let i = np.napit; i < NAPPEJA; i++){ g.fillStyle = '#3a3f47'; g.beginPath(); g.arc(X + sx + (i - 1) * 8, Y + sy, 5, 0, Math.PI * 2); g.fill(); }
+    if (np.lumipallot){ g.fillStyle = '#fff'; g.strokeStyle = '#8fa9d0'; g.lineWidth = 1.5; g.beginPath(); g.arc(X + sx, Y + sy, 7, 0, Math.PI * 2); g.fill(); g.stroke(); }
+    if (np.lumessa > 0){ g.fillStyle = `rgba(255,255,255,${Math.min(1, np.lumessa)})`; for (const [a, b] of [[-8, -6], [7, 5], [-4, 9], [6, -9]]){ g.beginPath(); g.arc(X + a, Y + b, 6, 0, Math.PI * 2); g.fill(); } }
+  };
+  const kaikki = [{y: UKKO.y, f: piirraUkko}, {y: p.py, f: oma}, ...np.lapset.map(l => ({y: l.y, f: () => piirraNaapurinLapsi(l)}))];
+  kaikki.sort((a, b) => a.y - b.y).forEach(k => k.f());
+  for (const h of np.lentavat){
+    const s = h.t / h.kesto, x = (h.x0 + (h.x1 - h.x0) * s + .5) * T, y = (h.y0 + (h.y1 - h.y0) * s + .5) * T;
+    g.fillStyle = 'rgba(80,110,160,.35)'; g.beginPath(); g.ellipse(x, y + 6, 6, 4, 0, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#fff'; g.strokeStyle = '#7f9cc8'; g.lineWidth = 2; g.beginPath(); g.arc(x, y - Math.sin(s * Math.PI) * T * .9, 8, 0, Math.PI * 2); g.fill(); g.stroke();
+  }
+  for (const l of np.lapset) if (l.viive <= 0 && l.puheT > 0) puhekupla((l.x + .9) * T, (l.y - .7) * T, l.puhe);
+  g.fillStyle = '#fff'; g.strokeStyle = 'rgba(120,150,200,.5)'; g.lineWidth = 1;
+  for (const h of hiutaleet){ g.beginPath(); g.arc(h.x, h.y, h.r, 0, Math.PI * 2); g.fill(); g.stroke(); }
+
+  // Alapalkki: seuraava tehtävä tai lumipallot ja osumat
+  g.font = '800 22px "Baloo 2",system-ui'; g.textBaseline = 'middle';
+  const teksti = !np.valmis ? vihjeNaapuri() : np.lumipallot ? `Osumat ${np.osumat}` : `Kävele lumessa, niin saat palloja!  Osumat ${np.osumat}`;
+  const pit = np.valmis ? LUMIPALLOJA_MAX * 22 + 12 : 0, w = g.measureText(teksti).width + 36 + pit, x0 = C * T / 2 - w / 2;
+  g.fillStyle = '#fff'; pyorea(x0, 14 * T + 7, w, 34, 17); g.fill();
+  g.strokeStyle = '#2f7fd0'; g.lineWidth = 2; g.stroke();
+  if (np.valmis) for (let i = 0; i < LUMIPALLOJA_MAX; i++){
+    g.fillStyle = i < np.lumipallot ? '#5aa8f0' : '#dfe8f4'; g.beginPath(); g.arc(x0 + 24 + i * 22, 14 * T + 24, 8, 0, Math.PI * 2); g.fill();
+  }
+  g.fillStyle = '#12305a'; g.textAlign = 'left'; g.fillText(teksti, x0 + 18 + pit, 14 * T + 25);
+}
+
+function porkkana(x, y, k){
+  g.save(); g.translate(x, y); g.scale(k, k);
+  g.fillStyle = '#2f9a3a'; g.fillRect(-14, -5, 7, 4); g.fillRect(-14, 1, 7, 4);
+  g.fillStyle = '#ff8a1e'; g.beginPath(); g.moveTo(-8, -6); g.lineTo(16, 0); g.lineTo(-8, 6); g.closePath(); g.fill();
+  g.restore();
+}
+
 // ---------- Ohjaus ----------
 const suunnat = {
   ArrowUp: {x: 0, y: -1}, ArrowDown: {x: 0, y: 1}, ArrowLeft: {x: -1, y: 0}, ArrowRight: {x: 1, y: 0},
@@ -1161,6 +1531,11 @@ lauta.addEventListener('pointerdown', e => {
   if (!pelissa) return;
   aani();
   const k = laudalle(e);
+  // Naapurissa lasta napauttamalla heitetään häntä lumipallolla
+  if (paikka === 'naapuri' && np.lumipallot > 0 && !siirtyma){
+    const l = np.lapset.find(l => l.viive <= 0 && Math.hypot(k.x - (l.x + .5), k.y - (l.y + .5)) < .9);
+    if (l){ heitaLumipallo(l); return; }
+  }
   // Napautus omaan hahmoon = heitä lumi
   if (Math.hypot(k.x - (p.px + .5), k.y - (p.py + .5)) < .7){ heita(); return; }
   osoitin = k;
@@ -1177,9 +1552,19 @@ function osoitinSuunta(){
     if (p.x === leveys - 1 && osoitin.x > leveys - .4) return {x: 1, y: 0};
     if (p.x === 0 && osoitin.x < .4) return {x: -1, y: 0};
   }
+  // Sormi polulla tai kyltillä: ensin polun riville, sitten naapuriin
+  if (paikka === 'piha' && !p.traktorissa && osoitin.x >= 14 && osoitin.y >= 9 && osoitin.y < 11
+    && (p.x >= 14 ? osoitin.x >= 17 || osoitin.x > p.x + 1 : osoitin.y >= 10 || !p.kuorma)){
+    if (p.x >= 14) return {x: 1, y: 0};
+    if (p.x >= 6 && p.y !== 10) return {x: 0, y: Math.sign(10 - p.y)};
+    return {x: 1, y: 0};
+  }
   if (Math.abs(dx) < .5 && Math.abs(dy) < .5) return null;
   const vaaka = {x: Math.sign(dx), y: 0}, pysty = {x: 0, y: Math.sign(dy)};
   const [eka, toka] = Math.abs(dx) >= Math.abs(dy) ? [vaaka, pysty] : [pysty, vaaka];
+  // Lumiukko kierretään, jos sormi on sen takana
+  if (paikka === 'naapuri' && naapuriAlue(p.x + eka.x, p.y + eka.y) === 'lumiukko' && Math.hypot(osoitin.x - UKKO.x - .5, osoitin.y - UKKO.y) > 1.3)
+    return toka.x + toka.y !== 0 ? toka : eka.x ? {x: 0, y: 1} : {x: 1, y: 0};
   // Jos ensisijainen suunta on seinä, kierretään toista kautta
   const z = ruutu(p.x + eka.x, p.y + eka.y);
   if (!kaveltava(z) && !kaatopaikka(z) && !KOHTEET.includes(z) && toka.x + toka.y !== 0 && Math.abs(toka.x ? dx : dy) >= .5) return toka;
@@ -1241,6 +1626,7 @@ function paivita(dt){
   }
   if (pelissa && paikka === 'piha') paivitaAuto(dt);
   if (paikka === 'piha') paivitaTeemu(dt);
+  if (paikka === 'naapuri') paivitaNaapuri(dt);
 
   for (let i = heitot.length - 1; i >= 0; i--){
     const h = heitot[i];
@@ -1259,6 +1645,7 @@ function paivita(dt){
     while (lumisade.annettu < tavoite){
       const r = lumisade.ruudut[lumisade.annettu++];
       if (r.tie) tieLumi[r.y][r.x] = Math.min(tieLumi[r.y][r.x] + 1, MAX_LUMI);
+      else if (r.naapuri) np.rulla[r.y][r.x] = false;
       else if (!traktoriParkissa(r.x, r.y)) lumi[r.y][r.x] = Math.min(lumi[r.y][r.x] + 1, MAX_LUMI);
     }
     for (let i = 0; i < 6; i++) hiutaleet.push({x: Math.random() * C * T, y: -10, vx: (Math.random() - .5) * .6, vy: 1.5 + Math.random() * 2, r: 2 + Math.random() * 3});
@@ -1285,6 +1672,12 @@ function piirraMaa(){
       // Luminen nurmi: oikealla rinne nousee ylöspäin, joten vähän varjoa
       const v = x >= 14 ? 236 - (R - y) * 1.2 : 238;
       g.fillStyle = `rgb(${v - 8},${v},255)`; g.fillRect(X, Y, T, T);
+    }
+    else if (z === 'polku'){
+      g.fillStyle = '#e2ebff'; g.fillRect(X, Y, T, T);
+      g.fillStyle = '#b9cae4'; g.fillRect(X, Y + 6, T, T - 12);
+      g.fillStyle = 'rgba(90,115,165,.4)';
+      g.beginPath(); g.ellipse(X + 12, Y + 18, 6, 3.5, 0, 0, Math.PI * 2); g.ellipse(X + 34, Y + 30, 6, 3.5, 0, 0, Math.PI * 2); g.fill();
     }
     else if (z === 'katos' || z === 'varasto'){ g.fillStyle = '#9aa0a6'; g.fillRect(X, Y, T, T); }
   }
@@ -1450,8 +1843,9 @@ function piirraKasvit(){
   // Kuusiaita vasemmassa alareunassa
   for (let x = 0; x < 6; x++) for (let y = 12; y < 14; y++) kuusi((x + .5) * T, (y + .5) * T, 1.05);
   // Viheralue oikealla
-  for (const [x, y] of [[15.6, 1.2], [18.4, 2.4], [16.4, 5.2], [18.9, 6.6], [15.8, 9.3], [18.2, 11.1], [16.6, 12.8]]) kuusi(x * T, y * T, 1.3);
-  for (const [x, y] of [[17.3, .6], [19.2, 4.2], [17.4, 8.4], [19.3, 9.8]]) koivu(x * T, y * T);
+  for (const [x, y] of [[15.6, 1.2], [18.4, 2.4], [16.4, 5.2], [18.9, 6.6], [15.8, 9.3], [18.4, 12.1], [16.2, 12.6]]) kuusi(x * T, y * T, 1.3);
+  for (const [x, y] of [[17.3, .6], [19.2, 4.2], [17.4, 7.9], [19.3, 8.6]]) koivu(x * T, y * T);
+  kyltti(17.9 * T, 9.75 * T, 'Naapuriin →');
   // Nurmi naapurin tien vieressä
   kuusi(6.8 * T, 1.2 * T, .9); koivu(13.1 * T, 1.6 * T);
   // Postilaatikko
@@ -1588,7 +1982,7 @@ function piirraLapsi(x, y, suunta, tyokalu, kuorma, istuu, sisalla = false, kant
 function piirraKuva(){
   g.save();
   if (paikka === 'tie') g.translate(-Math.round(kameraX * T), -Math.round(kameraY * T));
-  if (paikka === 'keittio') piirraKeittio(); else if (paikka === 'tie') piirraTieNakyma(); else piirraPiha();
+  if (paikka === 'keittio') piirraKeittio(); else if (paikka === 'tie') piirraTieNakyma(); else if (paikka === 'naapuri') piirraNaapuriPiha(); else piirraPiha();
   for (const h of hiukkaset){
     g.globalAlpha = Math.max(0, Math.min(1, h.elama * 2));
     g.fillStyle = h.vari; g.beginPath(); g.arc(h.x, h.y, h.r, 0, Math.PI * 2); g.fill();
